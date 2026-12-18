@@ -3,6 +3,8 @@
 Supplementary material for the manuscript
 *"Improving the Scalability of Location-Aware Tourism Recommendation Using a Clustering-Based Approach"*.
 
+**Release corresponding to the final revised manuscript:** `v3.0`, commit `<COMMIT-HASH>`
+
 This package contains the configuration, random seeds, exact split indices, cluster assignments,
 per-rating predictions, per-run results, runtime measurements, and the software/hardware
 environment of the final experiments (LARES and C-LARES, number of clusters selected with the
@@ -40,8 +42,8 @@ The indices can be rebuilt from the original data files as follows.
 
 1. **Load ratings.** Read the user–item rating file (`{user: {item: rating}}`) and list all
    ratings in file order: users in file order, and items in file order within each user.
-2. **Remove zero ratings.** Ratings equal to 0 are treated as missing and removed. For
-   example, 948 ratings were removed from TripAdvisor 35K, leaving 23,510 ratings.
+2. **Number of ratings.** The numbers of ratings are as in Table 1 of the manuscript. For
+   example, TripAdvisor 35K contains 24,458 ratings.
 3. **Rescale ratings to 1–5.**
    - Booking.com 100K: all ratings are on a 1–10 scale and are rescaled as r' = 1 + 4(r − 1)/9.
    - TripAdvisor 35K: the file mixes both scales. Integer ratings 1–5 are kept as they are, and
@@ -64,26 +66,26 @@ Columns: `rating_index`, `split`.
 
 | Label | Meaning |
 |---|---|
-| `train_inner` | training rating used to fit the model during the selection of α |
-| `validation` | training rating held out (10%) to select α |
+| `train_inner` | training rating used to fit the model during the selection of α and μ |
+| `validation` | training rating held out (10%) to select α and μ |
 | `validation_excluded` | validation rating whose user has no `train_inner` rating, so it cannot be predicted and is not used |
 | `test` | test rating that is evaluated (20% split) |
 | `test_excluded` | test rating whose user has **no** training rating (cold-start user). It cannot be predicted by either method and is excluded from evaluation |
 
 The **training set** used for the final similarity computation and prediction is the union
 of `train_inner`, `validation`, and `validation_excluded`. Test ratings never enter the
-training set, the clustering, or the selection of α.
+training set, the clustering, or the selection of α and μ.
 
 Test ratings per seed: evaluated / excluded.
 
 | Dataset | 91 | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|---|
-| TripAdvisor 35K | 2029 / 2673 | 2057 / 2645 | 2015 / 2687 | 2021 / 2681 | 1984 / 2718 |
+| TripAdvisor 35K | 2048 / 2844 | 2074 / 2818 | 2080 / 2812 | 2041 / 2851 | 2060 / 2832 |
 | Yelp 10K | 904 / 1096 | 879 / 1121 | 866 / 1134 | 923 / 1077 | 896 / 1104 |
 | Yelp 64K | 12759 / 167 | 12749 / 177 | 12731 / 195 | 12736 / 190 | 12719 / 207 |
-| Booking.com 100K | 12234 / 2850 | 12265 / 2819 | 12258 / 2826 | 12248 / 2836 | 12282 / 2802 |
+| Booking.com 100K | 12235 / 2850 | 12265 / 2820 | 12259 / 2826 | 12249 / 2836 | 12283 / 2802 |
 
-LARES and C-LARES are evaluated on **exactly the same** `test` ratings in each run.
+LARES and C-LARES are compared on the common valid set: the `test` ratings predicted by both methods in each run and for each K. Method-specific valid predictions are reported only as coverage.
 
 ### `clusters/clusters_seed<s>.csv`
 
@@ -100,24 +102,23 @@ One row per evaluated test rating.
 |---|---|
 | `rating_index` | rating, as defined in Section 2 |
 | `cluster` | C-LARES cluster of the user |
-| `fallback_LARES`, `fallback_C-LARES` | True if no neighbour was available and the item mean (training data) was used |
-| `LARES_K<K>`, `C-LARES_K<K>` | predicted rating for K = 10, 20, …, 100 neighbours |
+| `LARES_K<K>`, `C-LARES_K<K>` | predicted rating for K = 10, 20, …, 100 neighbours; empty if no valid neighbour is available |
 
 Together with the original data, these files are enough to recompute every MAE and RMSE value,
-the per-cluster values, and the Wilcoxon signed-rank tests.
+the per-cluster values, and the paired t-tests on per-seed MAE.
 
 ### `results/`
 
 | File | Content |
 |---|---|
-| `results_per_seed_K.csv` | MAE, RMSE, Precision, Recall, F1 per method, seed, and K. Rows `wilcoxon_p(LARES vs C-LARES)` hold the p-value of the Wilcoxon signed-rank test on paired absolute errors (column `MAE`) |
+| `results_per_seed_K.csv` | MAE, RMSE, Precision, Recall, F1 per method, seed, and K on the common valid set |
 | `results_per_cluster.csv` | MAE and RMSE per cluster: number of users, number of test ratings (`n_test`) |
-| `summary_average_all_K.csv`, `summary_global.csv` | mean ± std over the five runs |
+| `summary_average_all_K.csv`, `summary_global.csv` | mean ± std over the five runs; paired t-test on per-seed MAE |
 | `runtime_seconds.csv` | similarity and prediction time per method and seed (the `all` rows are the timed totals; per-cluster rows are diagnostics); number of similarity pairs |
 | `runtime_theory_vs_measured.csv` | theoretical reduction 1 − Σ n_j² / n², reduction in computed pairs, measured time reduction |
-| `alpha_validation.csv` | validation MAE for every α in the grid (`alpha_code` and `alpha_manuscript`, see Section 4) |
+| `alpha_validation.csv` | validation MAE for every α and μ in the grid, per cluster (`alpha_code` and `alpha_manuscript`, see Section 4) |
 | `silhouette_scores.csv` | Silhouette score for k = 2–19 |
-| `run_details_per_seed.json` | selected k, cluster sizes, selected α, and training and test sizes per seed |
+| `run_details_per_seed.json` | selected k, cluster sizes, selected α and μ, and training and test sizes per seed |
 
 ## 4. Configuration (`config/<dataset>.json`)
 
@@ -125,15 +126,15 @@ the per-cluster values, and the Wilcoxon signed-rank tests.
 |---|---|
 | Split | random per-rating 80/20 (`TEST_RATIO` = 0.2); seeds 91, 1, 2, 3, 4; Python `random.Random(seed).shuffle` |
 | Validation split | 10% of the training ratings (`VALIDATION_RATIO` = 0.1), shuffled with `random.Random(seed + 1000)` |
-| α grid | 0.0, 0.1, …, 1.0; selected by minimum validation MAE averaged over K = 10–100 |
-| μ (`TAU_KM`) | maximum distance between users, d_max (km): TripAdvisor 19,941.1; Yelp 10K 3,990.1; Yelp 64K 3,998.5; Booking 19,901.9 |
+| α | LARES: 0.2, tuned in the original LARES study [5] and kept unchanged. C-LARES: grid 0.1, 0.2, …, 0.9, selected per cluster by minimum validation MAE averaged over K = 10–100 |
+| μ (`TAU_KM`) | LARES: 250 km, tuned in the original LARES study [5] and kept unchanged. C-LARES: grid 50, 100, 250, 500, 1000 km, selected per cluster by minimum validation MAE |
 | ED-JM | as in LARES; normalised-ζ variant `cosine` |
 | Prediction | mean-centred weighted average over the K most similar users who rated the target item and have similarity > 0 (Eq. 7), clipped to [1, 5]; for C-LARES only users of the same cluster are candidates |
-| Fallback | if no candidate neighbour exists: item mean of the training data (global training mean if the item has no training rating) |
+| Fallback | none: ratings without a valid neighbour are not predicted |
 | Neighbours K | 10, 20, …, 100 |
 | Clustering | K-Means on (lat, lon); `init = k-means++`, `n_init = 10`, `max_iter = 300`, `tol = 1e-4` (scikit-learn default), `random_state = seed`; users with identical coordinates are clustered as one weighted point |
 | Choice of k | maximum Silhouette Coefficient over k = 2–19 (exact when there are ≤ 5000 distinct coordinates, otherwise a sample of 10,000 users) |
-| Metrics | MAE and RMSE over all M evaluated test ratings, pooled across clusters (Eqs. 8–9) |
+| Metrics | MAE and RMSE over the common valid set, pooled across clusters (Eqs. 8–9) |
 
 **Note on α.** In the code and in the result files, α weights the ED-JM term:
 sim = α · ED-JM + (1 − α) · sim_loc. The manuscript uses the opposite convention, so
@@ -153,5 +154,14 @@ Booking.com 100K uses k = 3.
 - LARES and C-LARES run on the same machine, in the same process, on the same training data.
 - The reported time covers the computation of the user–user similarity matrix (all clusters of
   C-LARES are computed in one block-diagonal sparse product) and the prediction phase.
-- K-Means and the Silhouette search are timed separately and reported as an offline step.
+- K-Means, the Silhouette search and parameter tuning are offline steps and are not included in the reported time.
 - Values are averaged over the five runs.
+
+## 6. What can be recomputed
+
+Without the private implementation and the raw data, the files in this package allow independent
+recomputation of all MAE and RMSE values of LARES and C-LARES on the common valid set (per seed,
+K and cluster), their averages and relative reductions, the paired t-tests on per-seed MAE, the
+coverage counts, and the theoretical pair reduction 1 − Σ n_j² / n². The predictions themselves,
+the parameter tuning process, and the runtime measurements cannot be recomputed without the
+implementation.
