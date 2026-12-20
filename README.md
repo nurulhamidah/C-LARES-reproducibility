@@ -2,8 +2,7 @@
 
 Supplementary material for the manuscript
 *"Improving the Scalability of Location-Aware Tourism Recommendation Using a Clustering-Based Approach"*.
-
-**Release corresponding to the final revised manuscript:** `v3.0`, commit `<COMMIT-HASH>`
+**Release corresponding to the final revised manuscript:** [v3.0](https://github.com/nurulhamidah/C-LARES-reproducibility/releases/tag/v3.0)
 
 This package contains the configuration, random seeds, exact split indices, cluster assignments,
 per-rating predictions, per-run results, runtime measurements, and the software/hardware
